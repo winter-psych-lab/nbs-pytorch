@@ -1,0 +1,17 @@
+nbs-current/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+
+# IDE
+.idea/
+.claude/
+
+# misc
+*.npz
