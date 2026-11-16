@@ -1,26 +1,26 @@
 # nbs-pytorch
 
-PyTorch/CUDA-Reimplementierung des [Network-Based Statistic](https://www.nitrc.org/projects/nbs/) (NBS v1.2) und seiner
-gerichteten Erweiterung [NBSDirected](https://www.nitrc.org/projects/nbs/) (dNBS v1.0.1), ohne die MATLAB-GUI — als
-Python-Bibliothek und CLI. Die Originale liegen zur Referenz unter `nbs-current/`.
+PyTorch/CUDA reimplementation of the [Network-Based Statistic](https://www.nitrc.org/projects/nbs/) (NBS v1.2) and
+its directed extension [NBSDirected](https://www.nitrc.org/projects/nbs/) (dNBS v1.0.1), without the MATLAB GUI —
+as a Python library and CLI. The originals are kept for reference under `nbs-current/`.
 
-## Was reimplementiert wurde
+## What was reimplemented
 
-| Original (MATLAB)                      | Hier                                | Bemerkung |
+| Original (MATLAB)                      | Here                                | Notes |
 |-----------------------------------------|--------------------------------------|-----------|
-| `NBSglm.m` / `dNBSglm.m`                 | `nbs_pytorch/glm.py`                | Permutations-GLM (one-sample/t-test/F-test), Freedman-Lane für Nuisance-Regressoren, Exchange-Blocks. Vektorisiert über Kanten *und* Permutationen (Batch-Dimension), lauffähig auf CPU/CUDA. |
-| `get_components.m` / `get_components_dNBS.m` | `nbs_pytorch/components.py`     | Zusammenhangskomponenten via `scipy.sparse.csgraph` (algorithmisch äquivalent zur Dulmage-Mendelsohn-Zerlegung des Originals). Bewusst auf der CPU (siehe unten). |
-| `NBSstats.m` / `dNBSstats.m`             | `nbs_pytorch/stats.py`              | Primärer Schwellenwert, Extent/Intensity-Komponentengröße, permutationsbasierte korrigierte p-Werte. `directed=True` schaltet auf das dNBS-Verhalten (alle gerichteten Kanten statt nur oberes Dreieck). |
-| `NBSfdr.m`                               | `nbs_pytorch/fdr.py`                | Simes-FDR-Prozedur als Alternative zur Komponentenbildung. |
-| `NBSrun.m` (I/O-Teil) / `dNBSrun.m`      | `nbs_pytorch/io.py`                 | Lesen von Konnektivitätsmatrizen (Verzeichnis, `.mat`), Design-Matrix, Kontrast, Node-Koordinaten/-Labels, Exchange-Blocks. |
-| `NBSrun.m` (Ablauf) / `dNBSrun.m`        | `nbs_pytorch/api.py` (`run_nbs`)    | High-Level-Einstiegspunkt, der alles verbindet. |
-| `NBS.m`, `NBSview.m`, Icons, GUI-Callbacks | —                                 | Bewusst nicht reimplementiert (reine MATLAB-GUI, siehe Projektentscheidung). |
-| "Spatial Pairwise Clustering (SPC)"      | —                                   | War auch im Original nicht implementiert (`"SPC not available in v1.2"`). |
+| `NBSglm.m` / `dNBSglm.m`                 | `nbs_pytorch/glm.py`                | Permutation GLM (one-sample/t-test/F-test), Freedman-Lane handling of nuisance regressors, exchange blocks. Vectorized across edges *and* permutations (batch dimension), runs on CPU/CUDA. |
+| `get_components.m` / `get_components_dNBS.m` | `nbs_pytorch/components.py`     | Connected components via `scipy.sparse.csgraph` (algorithmically equivalent to the original's Dulmage-Mendelsohn decomposition). Deliberately kept on the CPU (see below). |
+| `NBSstats.m` / `dNBSstats.m`             | `nbs_pytorch/stats.py`              | Primary threshold, extent/intensity component size, permutation-based corrected p-values. `directed=True` switches to dNBS behaviour (all directed edges instead of only the upper triangle). |
+| `NBSfdr.m`                               | `nbs_pytorch/fdr.py`                | Simes FDR procedure as an alternative to component formation. |
+| `NBSrun.m` (I/O part) / `dNBSrun.m`      | `nbs_pytorch/io.py`                 | Reading connectivity matrices (directory, `.mat`), design matrix, contrast, node coordinates/labels, exchange blocks. |
+| `NBSrun.m` (control flow) / `dNBSrun.m` | `nbs_pytorch/api.py` (`run_nbs`)    | High-level entry point tying everything together. |
+| `NBS.m`, `NBSview.m`, icons, GUI callbacks | —                                 | Deliberately not reimplemented (pure MATLAB GUI, see project decision). |
+| "Spatial Pairwise Clustering (SPC)"      | —                                   | Was never implemented in the original either (`"SPC not available in v1.2"`). |
 
-**Hybrid-CPU/GPU-Design:** Das GLM/die Permutationsstatistik (der mit Abstand teuerste Teil) läuft vollständig
-vektorisiert auf der GPU. Die Zusammenhangskomponentensuche pro Permutation bleibt auf der CPU (`scipy`), da sie bei
-den für NBS üblichen Netzwerkgrößen (zehn bis einige tausend Knoten) ohnehin günstig ist und sich schlecht GPU-parallelisieren
-lässt — das war eine explizite Entscheidung, keine Einschränkung.
+**Hybrid CPU/GPU design:** The GLM / permutation statistic (by far the most expensive part) runs fully vectorized on
+the GPU. The connected-component search per permutation stays on the CPU (`scipy`), since it's cheap anyway at the
+network sizes NBS is normally used with (tens to a few thousand nodes) and doesn't parallelize well on a GPU — this
+was a deliberate design decision, not a limitation.
 
 ## Installation
 
@@ -28,27 +28,27 @@ lässt — das war eine explizite Entscheidung, keine Einschränkung.
 pip install -e .
 ```
 
-Abhängigkeiten: `torch`, `numpy`, `scipy` (siehe `pyproject.toml`).
+Dependencies: `torch`, `numpy`, `scipy` (see `pyproject.toml`).
 
-### Hinweis für NixOS
+### Note for NixOS
 
-Die Pip-Wheels von PyTorch bringen ihre eigenen CUDA-Bibliotheken mit, laden zur Laufzeit aber `libstdc++.so.6` /
-`libz.so.1` vom System und `libcuda.so` vom Treiber. Falls `torch.cuda.is_available()` `False` liefert oder der Import
-fehlschlägt, hilft z. B. der `nix-ld`-Kompatibilitätsordner:
+PyTorch's pip wheels bundle their own CUDA libraries, but still load `libstdc++.so.6` / `libz.so.1` from the system
+and `libcuda.so` from the driver at runtime. If `torch.cuda.is_available()` returns `False` or the import fails, the
+`nix-ld` compatibility directory usually helps:
 
 ```bash
 export LD_LIBRARY_PATH=$(find /nix/store -maxdepth 1 -iname "*ld-library-path*")/share/nix-ld/lib
 ```
 
-## Nutzung
+## Usage
 
-### Python-API
+### Python API
 
 ```python
 from nbs_pytorch import run_nbs
 
 result = run_nbs(
-    connectivity="SchizophreniaExample/matrices",   # Verzeichnis mit subjectNN.txt, oder .mat, oder ndarray
+    connectivity="SchizophreniaExample/matrices",   # directory of subjectNN.txt, or .mat, or ndarray
     design="SchizophreniaExample/designMatrix.txt",
     contrast=[-1, 1],
     test="ttest",          # 'onesample' | 'ttest' | 'ftest'
@@ -57,7 +57,7 @@ result = run_nbs(
     n_perms=5000,
     size_measure="extent", # 'extent' | 'intensity'
     method="nbs",          # 'nbs' | 'fdr'
-    device="cuda",         # oder 'cpu'; Default: cuda falls verfügbar
+    device="cuda",         # or 'cpu'; default: cuda if available
     seed=0,
 )
 
@@ -65,7 +65,7 @@ for comp, pval in zip(result.components, result.pvals):
     print(comp.adjacency.sum(), pval)
 ```
 
-Gerichtete Netzwerke (dNBS-Äquivalent): `directed=True` übergeben.
+Directed networks (dNBS equivalent): pass `directed=True`.
 
 ### CLI
 
@@ -81,8 +81,25 @@ python -m nbs_pytorch.cli \
     --out result.npz
 ```
 
-Bei knappem GPU-Speicher (viele Permutationen × viele Kanten) automatisch gebatcht; `--perm-batch-size` erlaubt
-manuelle Kontrolle.
+Automatically batched when GPU memory is tight (many permutations × many edges); `--perm-batch-size` allows manual
+control.
+
+## Benchmarks
+
+`scripts/benchmark_octave.m` / `scripts/benchmark_python.py` time the same analysis (SchizophreniaExample, t-test,
+contrast `[-1, 1]`, threshold 3.1, alpha 0.05, 5000 permutations) on the original `NBSglm.m`/`NBSstats.m` (run
+headlessly under GNU Octave, no MATLAB license available on this machine) versus this reimplementation:
+
+| Implementation                          | GLM/permutation step | Component search | Total |
+|------------------------------------------|----------------------|-------------------|-------|
+| Original (Octave, sequential loop)       | 58.5 s                | 24.0 s             | 82.5 s |
+| Reimplementation (PyTorch, CPU)           | 1.43 s                 | 1.30 s             | 2.73 s |
+| Reimplementation (PyTorch, CUDA)          | 0.16 s                 | 1.30 s             | 1.46 s |
+
+The original's permutation loop in `NBSglm.m` is a plain sequential `for`, not `parfor` — only the per-permutation
+GLM fit is vectorized across edges, not the permutation dimension itself. This reimplementation additionally
+vectorizes across permutations (batched tensor ops), which is the main reason for the speedup; it isn't just a
+faster interpreter.
 
 ## Tests
 
@@ -90,18 +107,18 @@ manuelle Kontrolle.
 pytest
 ```
 
-Validiert wird gegen:
-- analytisch bekannte Formeln (`scipy.stats.ttest_ind`, `scipy.stats.f_oneway`, manuelle OLS-Herleitung) für die
-  unpermutierte Statistik,
-- simulierte Daten mit eingebetztem signifikanten Subnetzwerk (NBS/dNBS/FDR müssen es finden),
-- den mitgelieferten Schizophrenie-Beispieldatensatz (`nbs-current/.../SchizophreniaExample`),
-- Übereinstimmung der beobachteten Teststatistik zwischen CPU- und CUDA-Ausführung (überspringt sich selbst ohne GPU),
-- **dem Original selbst**: `tests/test_octave_reference.py` vergleicht gegen eine echte Ausführung von
-  `NBSglm.m`/`NBSstats.m` unter GNU Octave (siehe `scripts/generate_octave_reference.m`) auf denselben Daten. Die
-  unpermutierte Teststatistik stimmt bis auf Floating-Point-Rundung exakt überein, und die gefundene
-  Netzwerkkomponente (40 Kanten) ist exakt dieselbe Kantenmenge. Die korrigierten p-Werte unterscheiden sich leicht
-  (0.035 Octave vs. ~0.04 hier), da beide Implementierungen unabhängige Zufallspermutationen ziehen — beide
-  erreichen aber dieselbe Signifikanzaussage bei alpha=0.05.
+Validated against:
+- analytically known formulas (`scipy.stats.ttest_ind`, `scipy.stats.f_oneway`, manual OLS derivation) for the
+  unpermuted statistic,
+- simulated data with a planted significant subnetwork (NBS/dNBS/FDR must find it),
+- the bundled schizophrenia example dataset (`nbs-current/.../SchizophreniaExample`),
+- agreement of the observed test statistic between CPU and CUDA execution (skips itself without a GPU),
+- **the original itself**: `tests/test_octave_reference.py` compares against an actual run of
+  `NBSglm.m`/`NBSstats.m` under GNU Octave (see `scripts/generate_octave_reference.m`) on the same data. The
+  unpermuted test statistic matches exactly up to floating-point rounding, and the detected network component
+  (40 edges) is the exact same edge set. The corrected p-values differ slightly (0.035 Octave vs. ~0.04 here),
+  since both implementations draw independent random permutations — but both reach the same significance
+  conclusion at alpha=0.05.
 
-Kein echtes MATLAB auf diesem System verfügbar; der Referenzlauf nutzt GNU Octave (weitgehend MATLAB-kompatibel) auf
-dem unveränderten Original-Code aus `nbs-current/`.
+No real MATLAB available on this machine; the reference run uses GNU Octave (largely MATLAB-compatible) on the
+unmodified original code from `nbs-current/`.
