@@ -41,6 +41,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--perm-batch-size", type=int, default=None)
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--out", default=None, help="Save results to this .npz path")
+    p.add_argument(
+        "--plot", default=None,
+        help="Save a network plot (requires --node-coor and the 'viz' extra, i.e. matplotlib) to this image path. "
+             "For method=nbs, plots the most significant component; for method=fdr, the FDR-surviving edge set.",
+    )
     return p
 
 
@@ -94,6 +99,20 @@ def main(argv=None) -> int:
                 np.zeros((result.n_nodes, result.n_nodes), dtype=bool)
         np.savez(args.out, **save_kwargs)
         print(f"Saved results to {args.out}")
+
+    if args.plot:
+        from . import viz
+
+        if result.node_coor is None:
+            print("Cannot plot: no node coordinates (--node-coor was not provided or could not be read)")
+        elif result.method == "nbs" and not result.components:
+            print("Cannot plot: no significant components to display")
+        elif result.method == "fdr" and result.fdr_adjacency is None:
+            print("Cannot plot: no edges survived FDR correction")
+        else:
+            fig = viz.plot_component(result) if result.method == "nbs" else viz.plot_fdr_network(result)
+            fig.savefig(args.plot, dpi=150, bbox_inches="tight")
+            print(f"Saved network plot to {args.plot}")
 
     return 0
 

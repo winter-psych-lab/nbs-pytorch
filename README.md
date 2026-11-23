@@ -14,7 +14,8 @@ as a Python library and CLI. The originals are kept for reference under `nbs-cur
 | `NBSfdr.m`                               | `nbs_pytorch/fdr.py`                | Simes FDR procedure as an alternative to component formation. |
 | `NBSrun.m` (I/O part) / `dNBSrun.m`      | `nbs_pytorch/io.py`                 | Reading connectivity matrices (directory, `.mat`), design matrix, contrast, node coordinates/labels, exchange blocks. |
 | `NBSrun.m` (control flow) / `dNBSrun.m` | `nbs_pytorch/api.py` (`run_nbs`)    | High-level entry point tying everything together. |
-| `NBS.m`, `NBSview.m`, icons, GUI callbacks | —                                 | Deliberately not reimplemented (pure MATLAB GUI, see project decision). |
+| `NBSview.m`                               | `nbs_pytorch/viz.py`                | Renders the same information (node positions, significant edges, test statistic, p-value) as a static 3D matplotlib plot. Not a pixel-identical or interactive reproduction — no SPM maximum-intensity-projection brain background, no click-to-inspect, no toggling node/line size at runtime. See limitations below. |
+| `NBS.m`, icons, GUI callbacks            | —                                   | Deliberately not reimplemented (pure MATLAB GUI, see project decision). |
 | "Spatial Pairwise Clustering (SPC)"      | —                                   | Was never implemented in the original either (`"SPC not available in v1.2"`). |
 
 **Hybrid CPU/GPU design:** The GLM / permutation statistic (by far the most expensive part) runs fully vectorized on
@@ -82,7 +83,25 @@ python -m nbs_pytorch.cli \
 ```
 
 Automatically batched when GPU memory is tight (many permutations × many edges); `--perm-batch-size` allows manual
-control.
+control. Pass `--plot result.png` (requires the `viz` extra, i.e. `pip install -e ".[viz]"`) to additionally save a
+static network plot of the most significant component (method=nbs) or FDR-surviving edges (method=fdr) — requires
+`--node-coor`.
+
+### Visualization (NBSview.m equivalent)
+
+```python
+from nbs_pytorch import run_nbs
+from nbs_pytorch import viz
+
+result = run_nbs(..., node_coor="SchizophreniaExample/COG.txt", node_label="SchizophreniaExample/nodeLabels.txt")
+fig = viz.plot_component(result, component_index=0)
+fig.savefig("network.png")
+```
+
+This draws the same underlying information NBSview.m shows when a network is selected (node positions from MNI
+coordinates, significant edges, edge count, node count, p-value) as a static 3D matplotlib figure, instead of
+NBSview.m's interactive GUI with an SPM brain background image in three anatomical views. Nodes with no incident
+significant edge are hidden, matching the original's `draw_nodes` behaviour.
 
 ## Benchmarks
 
