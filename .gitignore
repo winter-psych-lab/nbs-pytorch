@@ -14,4 +14,9 @@ dist/
 .claude/
 
 # misc
-*.npz
+outputs/
+outputs-original/
+octave-workspace
+
+# docs
+site/

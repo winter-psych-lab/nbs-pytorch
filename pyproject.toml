@@ -12,6 +12,7 @@ dependencies = [
 [project.optional-dependencies]
 test = ["pytest"]
 viz = ["matplotlib>=3.7"]
+docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]
 
 [project.scripts]
 nbs-pytorch = "nbs_pytorch.cli:main"
@@ -22,3 +23,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["nbs_pytorch"]
+
+[tool.setuptools.package-data]
+nbs_pytorch = ["assets/*.npz"]

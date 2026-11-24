@@ -14,7 +14,7 @@ as a Python library and CLI. The originals are kept for reference under `nbs-cur
 | `NBSfdr.m`                               | `nbs_pytorch/fdr.py`                | Simes FDR procedure as an alternative to component formation. |
 | `NBSrun.m` (I/O part) / `dNBSrun.m`      | `nbs_pytorch/io.py`                 | Reading connectivity matrices (directory, `.mat`), design matrix, contrast, node coordinates/labels, exchange blocks. |
 | `NBSrun.m` (control flow) / `dNBSrun.m` | `nbs_pytorch/api.py` (`run_nbs`)    | High-level entry point tying everything together. |
-| `NBSview.m`                               | `nbs_pytorch/viz.py`                | Renders the same information (node positions, significant edges, test statistic, p-value) as a static 3D matplotlib plot. Not a pixel-identical or interactive reproduction — no SPM maximum-intensity-projection brain background, no click-to-inspect, no toggling node/line size at runtime. See limitations below. |
+| `NBSview.m`                               | `nbs_pytorch/viz.py`                | Two static plot styles: a 3D scatter/line view (`plot_component`), and `plot_mip_triptych`, which reproduces NBSview.m's actual three-view brain maximum-intensity-projection background and pixel layout (bundled as `nbs_pytorch/assets/mip_background.npz`, extracted from the original's `icons/MIP.mat`). No interactivity (click-to-inspect, runtime node/line resizing) in either style. See Visualization below. |
 | `NBS.m`, icons, GUI callbacks            | —                                   | Deliberately not reimplemented (pure MATLAB GUI, see project decision). |
 | "Spatial Pairwise Clustering (SPC)"      | —                                   | Was never implemented in the original either (`"SPC not available in v1.2"`). |
 
@@ -85,7 +85,7 @@ python -m nbs_pytorch.cli \
 Automatically batched when GPU memory is tight (many permutations × many edges); `--perm-batch-size` allows manual
 control. Pass `--plot result.png` (requires the `viz` extra, i.e. `pip install -e ".[viz]"`) to additionally save a
 static network plot of the most significant component (method=nbs) or FDR-surviving edges (method=fdr) — requires
-`--node-coor`.
+`--node-coor`. Add `--plot-style mip` for the brain-MIP triptych style (see below) instead of the default 3D view.
 
 ### Visualization (NBSview.m equivalent)
 
@@ -94,14 +94,58 @@ from nbs_pytorch import run_nbs
 from nbs_pytorch import viz
 
 result = run_nbs(..., node_coor="SchizophreniaExample/COG.txt", node_label="SchizophreniaExample/nodeLabels.txt")
-fig = viz.plot_component(result, component_index=0)
-fig.savefig("network.png")
+
+fig = viz.plot_component(result, component_index=0)      # 3D scatter/line view
+fig.savefig("network_3d.png")
+
+fig = viz.plot_mip_triptych(result, component_index=0)   # brain-MIP triptych, NBSview.m-style
+fig.savefig("network_mip.png")
 ```
 
-This draws the same underlying information NBSview.m shows when a network is selected (node positions from MNI
-coordinates, significant edges, edge count, node count, p-value) as a static 3D matplotlib figure, instead of
-NBSview.m's interactive GUI with an SPM brain background image in three anatomical views. Nodes with no incident
-significant edge are hidden, matching the original's `draw_nodes` behaviour.
+Two static styles are available, both drawing the same underlying information NBSview.m shows when a network is
+selected (node positions from MNI coordinates, significant edges, edge/node counts, p-value):
+
+- `plot_component` / `plot_fdr_network`: a single 3D scatter/line view — easy to rotate interactively in a notebook,
+  but visually unlike the original.
+- `plot_mip_triptych` / `plot_fdr_mip_triptych`: reproduces NBSview.m's actual three-view (sagittal/coronal/axial)
+  brain maximum-intensity-projection background and exact per-view pixel offsets, so the output is visually close
+  to the original — only missing the interactivity (click-to-inspect node labels/edge stats, runtime node/line
+  resizing), which has no meaning for a static image. The brain-silhouette background pixel data is bundled as
+  `nbs_pytorch/assets/mip_background.npz` (extracted once from the original's `icons/MIP.mat`, ~3.6 KB), so this
+  works standalone without `nbs-current/` present.
+
+Both hide nodes with no incident significant edge, matching the original's `draw_nodes` behaviour.
+
+## Side-by-side output comparison
+
+`scripts/generate_octave_outputs.m` runs the actual, unmodified original (`NBSglm.m`/`NBSstats.m`/`NBSview.m`, via
+GNU Octave) on the SchizophreniaExample dataset and writes its outputs — the real `NBSview.m` network plot, the
+observed test statistic matrix, and the detected component's adjacency matrix — into `outputs-original/`. Running
+the CLI with the same parameters writes the equivalent reimplementation outputs into `outputs/`. Both directories
+are local/generated (gitignored), not checked in; regenerate with:
+
+```bash
+# Original (needs Xvfb + a window manager, since NBSview.m opens a real figure window):
+cd nbs-current/NITRC-multi-file-downloads/NBS1.2
+nix-shell -p octave xvfb-run xwd imagemagick icewm ghostscript --run \
+  "Xvfb :93 & sleep 2; export DISPLAY=:93; icewm-session & sleep 2; \
+   octave -q ../../../../scripts/generate_octave_outputs.m"
+
+# Reimplementation:
+python -m nbs_pytorch.cli --connectivity SchizophreniaExample/matrices \
+  --design SchizophreniaExample/designMatrix.txt --contrast -1 1 \
+  --test ttest --thresh 3.1 --alpha 0.05 --perms 5000 \
+  --node-coor SchizophreniaExample/COG.txt --node-label SchizophreniaExample/nodeLabels.txt \
+  --out outputs/result.npz --plot outputs/network_mip.png --plot-style mip
+```
+
+Last comparison run: both found the exact same 40-edge component (edge sets compared element-wise, identical);
+observed test statistic matched to float32 rounding (~8e-6 max abs diff); p-values were 0.0350 (original) vs. 0.0352
+(reimplementation) — close but not identical, since both draw independent random permutations.
+
+Note: the original's main GUI (`NBS.m`, with its buttons/listbox) does not render under GNU Octave's FLTK
+toolkit — a known Octave limitation (uicontrol elements nested inside uipanel containers don't draw). `NBSview.m`'s
+network plot itself doesn't use uipanel nesting and renders fine, which is what `generate_octave_outputs.m` relies on.
 
 ## Benchmarks
 

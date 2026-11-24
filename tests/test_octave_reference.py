@@ -26,10 +26,7 @@ from nbs_pytorch import run_nbs
 from nbs_pytorch.edges import edges_to_matrix, get_edge_index
 from nbs_pytorch.glm import GLMConfig, compute_test_stat
 
-EXAMPLE_DIR = (
-    Path(__file__).resolve().parents[1]
-    / "nbs-current" / "NITRC-multi-file-downloads" / "NBS1.2" / "SchizophreniaExample"
-)
+EXAMPLE_DIR = Path(__file__).resolve().parents[1] / "SchizophreniaExample"
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "octave_reference"
 
 

@@ -4,10 +4,7 @@ import numpy as np
 
 from nbs_pytorch import io as nbs_io
 
-EXAMPLE_DIR = (
-    Path(__file__).resolve().parents[1]
-    / "nbs-current" / "NITRC-multi-file-downloads" / "NBS1.2" / "SchizophreniaExample"
-)
+EXAMPLE_DIR = Path(__file__).resolve().parents[1] / "SchizophreniaExample"
 
 
 def test_read_schizophrenia_example_matrices():

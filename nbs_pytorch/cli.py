@@ -46,6 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Save a network plot (requires --node-coor and the 'viz' extra, i.e. matplotlib) to this image path. "
              "For method=nbs, plots the most significant component; for method=fdr, the FDR-surviving edge set.",
     )
+    p.add_argument(
+        "--plot-style", choices=["3d", "mip"], default="3d",
+        help="'3d': interactive-friendly 3D scatter/line view (default). "
+             "'mip': reproduces NBSview.m's three-view brain MIP background and pixel layout.",
+    )
     return p
 
 
@@ -110,7 +115,10 @@ def main(argv=None) -> int:
         elif result.method == "fdr" and result.fdr_adjacency is None:
             print("Cannot plot: no edges survived FDR correction")
         else:
-            fig = viz.plot_component(result) if result.method == "nbs" else viz.plot_fdr_network(result)
+            if args.plot_style == "mip":
+                fig = viz.plot_mip_triptych(result) if result.method == "nbs" else viz.plot_fdr_mip_triptych(result)
+            else:
+                fig = viz.plot_component(result) if result.method == "nbs" else viz.plot_fdr_network(result)
             fig.savefig(args.plot, dpi=150, bbox_inches="tight")
             print(f"Saved network plot to {args.plot}")
 

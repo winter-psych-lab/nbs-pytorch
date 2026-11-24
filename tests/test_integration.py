@@ -6,10 +6,7 @@ import torch
 
 from nbs_pytorch import run_nbs
 
-EXAMPLE_DIR = (
-    Path(__file__).resolve().parents[1]
-    / "nbs-current" / "NITRC-multi-file-downloads" / "NBS1.2" / "SchizophreniaExample"
-)
+EXAMPLE_DIR = Path(__file__).resolve().parents[1] / "SchizophreniaExample"
 
 
 def _run(device):
