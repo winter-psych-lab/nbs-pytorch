@@ -1,8 +1,8 @@
 site_name: nbs-pytorch
 site_description: PyTorch/CUDA reimplementation of the Network-Based Statistic (NBS/dNBS)
-site_url: https://wwu-mmll.github.io/nbs-reimplementation/
-repo_url: https://github.com/wwu-mmll/nbs-reimplementation
-repo_name: wwu-mmll/nbs-reimplementation
+site_url: https://winter-psych-lab.github.io/nbs-pytorch/
+repo_url: https://github.com/winter-psych-lab/nbs-pytorch
+repo_name: winter-psych-lab/nbs-pytorch
 edit_uri: edit/main/docs/
 
 theme:
@@ -63,4 +63,4 @@ markdown_extensions:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/wwu-mmll
+      link: https://github.com/winter-psych-lab
