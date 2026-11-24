@@ -1,3 +1,8 @@
+[![GitHub Workflow Status](https://github.com/winter-psych-lab/nbs-pytorch/actions/workflows/tests.yml/badge.svg)](https://github.com/winter-psych-lab/nbs-pytorch/actions/workflows/tests.yml)
+[![Coverage Status](https://coveralls.io/repos/github/winter-psych-lab/nbs-pytorch/badge.svg)](https://coveralls.io/github/winter-psych-lab/nbs-pytorch)
+[![Github Contributors](https://img.shields.io/github/contributors-anon/winter-psych-lab/nbs-pytorch?color=blue)](https://github.com/winter-psych-lab/nbs-pytorch/graphs/contributors)
+[![Github Commits](https://img.shields.io/github/commit-activity/y/winter-psych-lab/nbs-pytorch)](https://github.com/winter-psych-lab/nbs-pytorch/commits/main)
+
 # nbs-pytorch
 
 PyTorch/CUDA reimplementation of the [Network-Based Statistic](https://www.nitrc.org/projects/nbs/) (NBS v1.2) and

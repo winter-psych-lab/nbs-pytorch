@@ -16,4 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[test,viz]"
-      - run: pytest -q
+      - run: pytest --cov=nbs_pytorch --cov-report=xml --cov-report=term
+      - uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
