@@ -20,3 +20,29 @@ jobs:
       - uses: coverallsapp/github-action@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  octave-cross-check:
+    # Statistical cross-validation: re-runs the actual original NBSglm.m/
+    # NBSstats.m (vendored at scripts/octave_reference/, GPLv3) under GNU
+    # Octave on every push, checks the fresh output still matches the
+    # checked-in fixtures, then checks the PyTorch reimplementation agrees
+    # with those same fixtures - so a divergence between the two
+    # implementations' statistical conclusions fails CI instead of going
+    # unnoticed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test]"
+      - name: Install Octave
+        run: sudo apt-get update && sudo apt-get install -y octave
+      - name: Run the original NBSglm.m/NBSstats.m under Octave
+        run: |
+          mkdir -p /tmp/octave_out
+          NBS_OCTAVE_OUT=/tmp/octave_out octave --no-gui --eval "run('scripts/generate_octave_reference.m')"
+      - name: Verify the fresh Octave run matches the checked-in fixtures
+        run: python scripts/compare_octave_reference.py /tmp/octave_out
+      - name: Verify the PyTorch reimplementation agrees with those fixtures
+        run: pytest tests/test_octave_reference.py -v

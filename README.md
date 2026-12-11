@@ -179,7 +179,7 @@ Validated against:
 - analytically known formulas (`scipy.stats.ttest_ind`, `scipy.stats.f_oneway`, manual OLS derivation) for the
   unpermuted statistic,
 - simulated data with a planted significant subnetwork (NBS/dNBS/FDR must find it),
-- the bundled schizophrenia example dataset (`nbs-current/.../SchizophreniaExample`),
+- the bundled schizophrenia example dataset (`SchizophreniaExample/`, from the original NBS v1.2 release),
 - agreement of the observed test statistic between CPU and CUDA execution (skips itself without a GPU),
 - **the original itself**: `tests/test_octave_reference.py` compares against an actual run of
   `NBSglm.m`/`NBSstats.m` under GNU Octave (see `scripts/generate_octave_reference.m`) on the same data. The
@@ -188,5 +188,12 @@ Validated against:
   since both implementations draw independent random permutations — but both reach the same significance
   conclusion at alpha=0.05.
 
-No real MATLAB available on this machine; the reference run uses GNU Octave (largely MATLAB-compatible) on the
-unmodified original code from `nbs-current/`.
+No real MATLAB available on this machine; the reference run uses GNU Octave (largely MATLAB-compatible) on
+`scripts/octave_reference/`, an unmodified vendored copy of the original `NBSglm.m`/`NBSstats.m`/`get_components.m`
+(GPLv3, see `scripts/octave_reference/ORIGIN.md`).
+
+**This cross-check runs in CI on every push**, not just locally: `.github/workflows/tests.yml`'s
+`octave-cross-check` job installs GNU Octave, re-runs the original `NBSglm.m`/`NBSstats.m` fresh, diffs that
+output against the checked-in fixtures (`scripts/compare_octave_reference.py`), and then runs
+`tests/test_octave_reference.py` to confirm the PyTorch side still agrees with those fixtures — so a statistical
+divergence between the two implementations fails the build instead of going unnoticed.
